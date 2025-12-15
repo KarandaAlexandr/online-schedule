@@ -1,0 +1,129 @@
+﻿/* ===== actions ===== */
+
+.actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+/* ===== buttons ===== */
+
+.btn {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid #cfcfcf;
+    background-color: #f5f5f5;
+    color: #222;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+    .btn:hover {
+        background-color: #eaeaea;
+        border-color: #bdbdbd;
+    }
+
+    .btn.primary {
+        background-color: #4c6ef5;
+        border-color: #4c6ef5;
+        color: #fff;
+    }
+
+        .btn.primary:hover {
+            background-color: #5c7cfa;
+        }
+
+    .btn.import {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .btn.small {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+
+    .btn.danger {
+        color: #c92a2a;
+        border-color: #e0b4b4;
+        background-color: #fff5f5;
+    }
+
+        .btn.danger:hover {
+            background-color: #ffe3e3;
+        }
+
+/* ===== event list ===== */
+
+.event-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ===== event card ===== */
+
+.event-card {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background-color: #ffffff;
+    border: 1px solid #e5e5e5;
+}
+
+/* ===== event content ===== */
+
+.event-title {
+    font-weight: 600;
+    font-size: 1.05em;
+    color: #222;
+}
+
+.event-time {
+    margin-top: 2px;
+    color: #666;
+    font-size: 0.9em;
+}
+
+.event-desc {
+    margin-top: 6px;
+    color: #333;
+    font-size: 0.95em;
+}
+
+/* ===== status ===== */
+
+.event-status {
+    margin-top: 6px;
+    font-size: 0.9em;
+    font-weight: 500;
+}
+
+    .event-status.soon {
+        color: #d9480f;
+    }
+
+    .event-status.active {
+        color: #2f9e44;
+    }
+
+    .event-status.done {
+        color: #868e96;
+    }
+
+/* ===== actions in card ===== */
+
+.event-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* ===== completed events ===== */
+
+.event-done {
+    opacity: 0.65;
+}

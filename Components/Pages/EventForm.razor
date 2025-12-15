@@ -1,0 +1,99 @@
+﻿@page "/events/new"
+@page "/events/edit/{Id:guid}"
+
+@inject ScheduleService Schedule
+@inject NavigationManager Nav
+
+<h3>@(IsEdit ? "Редактирование события" : "Новое событие")</h3>
+
+<EditForm Model="model" OnValidSubmit="Save" class="event-form">
+    <DataAnnotationsValidator />
+
+    <div class="form-field">
+        <label>Название</label>
+        <InputText class="input" @bind-Value="model.Title" />
+    </div>
+
+    <div class="form-row">
+        <div class="form-field">
+            <label>Начало</label>
+            <InputText type="datetime-local"
+                       class="input"
+                       @bind-Value="StartLocal" />
+        </div>
+
+        <div class="form-field">
+            <label>Конец</label>
+            <InputText type="datetime-local"
+                       class="input"
+                       @bind-Value="EndLocal" />
+        </div>
+    </div>
+
+    <div class="form-field">
+        <label>Описание</label>
+        <InputTextArea class="input textarea" @bind-Value="model.Description" />
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn primary">
+            Сохранить
+        </button>
+
+        <button type="button" class="btn" @onclick="Cancel">
+            Отмена
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    private Event model = new()
+    {
+        Start = DateTime.Now,
+        End = DateTime.Now.AddHours(1)
+    };
+
+    private bool IsEdit => Id.HasValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsEdit)
+        {
+            var ev = await Schedule.GetByIdAsync(Id!.Value);
+            if (ev != null)
+                model = ev;
+        }
+    }
+
+    // Эти два свойства — единственное "новое"
+    // Они просто приводят DateTime к формату input[type=datetime-local]
+    private string StartLocal
+    {
+        get => model.Start.ToString("yyyy-MM-ddTHH:mm");
+        set => model.Start = DateTime.Parse(value);
+    }
+
+    private string EndLocal
+    {
+        get => model.End.ToString("yyyy-MM-ddTHH:mm");
+        set => model.End = DateTime.Parse(value);
+    }
+
+    private async Task Save()
+    {
+        if (IsEdit)
+            await Schedule.UpdateAsync(model);
+        else
+            await Schedule.AddAsync(model);
+
+        Nav.NavigateTo("/");
+    }
+
+    private void Cancel()
+    {
+        Nav.NavigateTo("/");
+    }
+}

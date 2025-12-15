@@ -1,0 +1,175 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+@inject ScheduleService Schedule
+@inject NavigationManager Nav
+@inject ScheduleImportExportService ImportExport
+@inject IJSRuntime JS
+
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Text
+
+<h3>Расписание</h3>
+
+<div class="actions">
+    <button class="btn primary" @onclick="CreateNew">
+        Новое событие
+    </button>
+
+    <button class="btn" @onclick="Export">
+        Экспорт
+    </button>
+
+    <label class="btn import">
+        Импорт
+        <InputFile OnChange="Import" hidden />
+    </label>
+</div>
+
+@if (!events.Any())
+{
+    <p class="muted">Событий пока нет.</p>
+}
+else
+{
+    <div class="event-list">
+        @foreach (var ev in events
+            .OrderBy(e => e.End < DateTime.Now) // завершённые вниз
+            .ThenBy(e => e.Start))
+        {
+            var status = GetEventStatus(ev);
+
+            <div class="event-card @(status.Css == "done" ? "event-done" : "")">
+                <div class="event-main">
+                    <div class="event-title">@ev.Title</div>
+
+                    <div class="event-time">
+                        @ev.Start.ToString("dd.MM.yyyy HH:mm")
+                        —
+                        @ev.End.ToString("dd.MM.yyyy HH:mm")
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(ev.Description))
+                    {
+                        <div class="event-desc">
+                            @ev.Description
+                        </div>
+                    }
+
+                    <div class="event-status @status.Css">
+                        @status.Text
+                    </div>
+                </div>
+
+                <div class="event-actions">
+                    <button class="btn small"
+                            @onclick="() => Edit(ev.Id)">
+                        Редактировать
+                    </button>
+
+                    <button class="btn small danger"
+                            @onclick="() => Delete(ev.Id)">
+                        Удалить
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Event> events = new();
+    private Timer? _timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Reload();
+
+        _timer = new Timer(_ =>
+        {
+            InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+
+    private async Task Reload()
+    {
+        events = (await Schedule.GetAllAsync())
+            .OrderBy(e => e.Start)
+            .ToList();
+    }
+
+    private void CreateNew()
+    {
+        Nav.NavigateTo("/events/new");
+    }
+
+    private void Edit(Guid id)
+    {
+        Nav.NavigateTo($"/events/edit/{id}");
+    }
+
+    private async Task Delete(Guid id)
+    {
+        await Schedule.DeleteAsync(id);
+        await Reload();
+    }
+
+    private async Task Export()
+    {
+        var json = await ImportExport.ExportAsync();
+        var bytes = Encoding.UTF8.GetBytes(json);
+        var base64 = Convert.ToBase64String(bytes);
+
+        await JS.InvokeVoidAsync(
+            "downloadFile",
+            "schedule.json",
+            "application/json",
+            base64);
+    }
+
+    private async Task Import(InputFileChangeEventArgs e)
+    {
+        using var stream = e.File.OpenReadStream();
+        using var reader = new StreamReader(stream);
+
+        var json = await reader.ReadToEndAsync();
+        await ImportExport.ImportAsync(json, clearExisting: true);
+
+        await Reload();
+    }
+
+    private (string Text, string Css) GetEventStatus(Event ev)
+    {
+        var now = DateTime.Now;
+
+        if (now < ev.Start)
+        {
+            var diff = ev.Start - now;
+            return ($"Начнётся через {Format(diff)}", "soon");
+        }
+
+        if (now <= ev.End)
+        {
+            var diff = ev.End - now;
+            return ($"Идёт, ещё {Format(diff)}", "active");
+        }
+
+        return ("Завершено", "done");
+    }
+
+    private string Format(TimeSpan ts)
+    {
+        if (ts.TotalDays >= 1)
+            return $"{(int)ts.TotalDays} д {ts.Hours} ч";
+
+        if (ts.TotalHours >= 1)
+            return $"{(int)ts.TotalHours} ч {ts.Minutes} мин";
+
+        return $"{ts.Minutes} мин";
+    }
+}
